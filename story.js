@@ -3,7 +3,7 @@ window.STORY={
  protagonist:'Jamie',friend:'Alex',compatibility:98,
  questions:[
  {q:'What should we call you?',a:'Jamie',hint:'A first name or nickname is perfect.'},
- {q:'How old are you?',a:'21',hint:'This helps us find someone at a similar stage of life.'},
+ {q:'How old are you?',a:'32',hint:'This helps us find someone at a similar stage of life.'},
  {q:'What does a good day look like to you?',a:'A slow morning, a little drawing, and a walk after everyone else has gone to sleep.'},
  {q:'What is a small thing that always makes you happy?',a:'My mom makes dumplings on Sundays. I always steal one before dinner.'},
  {q:'Tell us about a favorite childhood memory.',a:'My dad used to take me stargazing. Neither of us knew any of the constellations, so we made up our own.'},
