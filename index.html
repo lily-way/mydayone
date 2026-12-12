@@ -1,2 +1,100 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f7f2"><title>mydayone — Find your day one</title><link rel="stylesheet" href="style.css"><script defer src="story.js"></script><script defer src="game.js"></script></head><body><header><a class="brand" href="#" id="home">mydayone<span>.</span></a><span id="header-label">A little closer.</span><button id="restart" class="quiet" hidden>Restart demo</button></header><main id="app"></main><footer>mydayone <span>·</span> A fictional interactive story</footer><noscript>This story requires JavaScript.</noscript></body></html>
+<!DOCTYPE html>
+<html lang="en">
 
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="theme-color" content="#f8f7f2">
+
+    <title>mydayone — Find your day one</title>
+
+    <!-- Load a fresh stylesheet on every page load -->
+    <script>
+        const version = Date.now();
+
+        const stylesheet = document.createElement('link');
+        stylesheet.rel = 'stylesheet';
+        stylesheet.href = `style.css?v=${version}`;
+
+        document.head.appendChild(stylesheet);
+    </script>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header>
+        <a class="brand" href="#" id="home">
+            mydayone<span>.</span>
+        </a>
+
+        <span id="header-label">
+            A little closer.
+        </span>
+
+        <button id="restart" class="quiet" hidden>
+            Restart demo
+        </button>
+    </header>
+
+
+    <!-- Main Game Container -->
+    <main id="app"></main>
+
+
+    <!-- Footer -->
+    <footer>
+        mydayone <span>·</span> A fictional interactive story
+    </footer>
+
+
+    <!-- JavaScript Disabled Warning -->
+    <noscript>
+        This story requires JavaScript.
+    </noscript>
+
+
+    <!-- Load Game Scripts Without Cached Copies -->
+    <script>
+
+        function loadScript(filename) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+
+                script.src = `${filename}?v=${version}`;
+
+                script.onload = resolve;
+                script.onerror = reject;
+
+                document.body.appendChild(script);
+            });
+        }
+
+
+        async function initializeGame() {
+            try {
+                // Load story content first.
+                await loadScript('story.js');
+
+                // Load the game engine after story content is ready.
+                await loadScript('game.js');
+
+            } catch (error) {
+                console.error('Failed to load game:', error);
+
+                document.querySelector('#app').textContent =
+                    'Unable to load the game. Please refresh the page.';
+            }
+        }
+
+
+        initializeGame();
+
+    </script>
+
+</body>
+
+</html>
