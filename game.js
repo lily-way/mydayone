@@ -62,85 +62,12 @@ function screen(html) {
 
 function welcome() {
     screen(`
-        <section class="welcome">
-            <div>
-                <div class="eyebrow">
-                    Friendship starts here
-                </div>
-
-                <h1>
-                    Find your<br>
-                    day one.
-                </h1>
-
-                <p class="lede">
-                    Making friends isn't always easy.
-                    Finding someone who truly gets you should be.
-                </p>
-
-                <p>
-                    mydayone matches you with someone based on who you
-                    are, not what you look like. No photos, no swiping,
-                    no pressure. Just meaningful conversations.
-                </p>
-
-                <div class="steps">
-
-                    <div class="step">
-                        <b>01</b>
-                        <div>
-                            <strong>Tell us about yourself</strong>
-                            <small>
-                                Take a short personality questionnaire.
-                            </small>
-                        </div>
-                    </div>
-
-                    <div class="step">
-                        <b>02</b>
-                        <div>
-                            <strong>Meet your match</strong>
-                            <small>
-                                Find someone on your wavelength.
-                            </small>
-                        </div>
-                    </div>
-
-                    <div class="step">
-                        <b>03</b>
-                        <div>
-                            <strong>Make a real connection</strong>
-                            <small>
-                                One conversation at a time.
-                            </small>
-                        </div>
-                    </div>
-
-                </div>
-
-                <button class="primary" id="start">
-                    Find my day one →
-                </button>
-            </div>
-
-            <div class="art" aria-hidden="true">
-
-                <div class="sample">
-                    do you ever feel like nobody really gets you?
-                </div>
-
-                <div class="sample right">
-                    all the time actually
-                </div>
-
-                <div class="sample">
-                    okay so it's not just me :)
-                </div>
-
-                <div class="art-caption">
-                    Someone made for you.
-                </div>
-
+        <section class="panel welcome">
+            <h1 class="panel-title">Welcome to mydayone</h1>
+            <div class="content">
+                <p>Find a new friend who shares your interests and chat one-on-one.</p>
+                <p>Answer six short questions about yourself and what you’re looking for in a friend. We’ll use your answers to suggest a match.</p>
+                <button class="primary" id="start">Get started</button>
             </div>
         </section>
     `);
@@ -282,53 +209,31 @@ function scriptedTyping(input, text, onReady, onSubmit) {
 function showQuestion() {
     const q = S.questions[question];
 
-    const progress =
-        (question + 1) / S.questions.length * 100;
-
     const isLastQuestion =
         question === S.questions.length - 1;
 
     screen(`
-        <section class="card">
-
-            <div class="row">
-                <span class="eyebrow">
-                    Getting to know you
-                </span>
-
-                <span class="hint">
-                    ${question + 1} of ${S.questions.length}
-                </span>
+        <section class="panel">
+            <div class="panel-title">
+                <h1>Create your profile</h1>
+                <span class="hint">Question ${question + 1} of ${S.questions.length}</span>
             </div>
+            <progress aria-label="Profile progress"
+                      max="${S.questions.length}" value="${question + 1}"></progress>
 
-            <div
-                class="progress"
-                role="progressbar"
-                aria-valuemin="0"
-                aria-valuemax="${S.questions.length}"
-                aria-valuenow="${question + 1}"
-            >
-                <div style="width: ${progress}%"></div>
+            <div class="content">
+                <h2 id="question"></h2>
+                <textarea
+                    id="answer"
+                    aria-labelledby="question"
+                    placeholder="Type your answer…"
+                ></textarea>
+                <div class="actions">
+                    <button class="primary" id="next" disabled>
+                        ${isLastQuestion ? 'Find my match' : 'Continue'}
+                    </button>
+                </div>
             </div>
-
-            <h2 id="question"></h2>
-
-            <textarea
-                id="answer"
-                aria-labelledby="question"
-                placeholder="Type your answer..."
-            ></textarea>
-
-            <div class="actions">
-                <button class="primary" id="next" disabled>
-                    ${
-                        isLastQuestion
-                            ? 'Find my match →'
-                            : 'Continue →'
-                    }
-                </button>
-            </div>
-
         </section>
     `);
 
@@ -377,24 +282,12 @@ function showQuestion() {
 
 async function match() {
     const token = screen(`
-        <section class="card match">
-
-            <div class="eyebrow">
-                Finding your day one
+        <section class="panel">
+            <h1 class="panel-title">Your match</h1>
+            <div class="content match" role="status">
+                <span class="spinner" aria-hidden="true"></span>
+                Finding your match…
             </div>
-
-            <h2>
-                Looking for your match…
-            </h2>
-
-            <p>
-                Comparing personalities and shared values.
-            </p>
-
-            <div class="progress">
-                <div style="width: 65%"></div>
-            </div>
-
         </section>
     `);
 
@@ -408,32 +301,16 @@ async function match() {
 
 
     screen(`
-        <section class="card match">
-
-            <div class="eyebrow">
-                It's a match!
+        <section class="panel">
+            <h1 class="panel-title">Your match</h1>
+            <div class="content match">
+                <div class="avatar" aria-hidden="true">A</div>
+                <div>
+                    <strong>Alex</strong>
+                    <small>${S.compatibility}% compatibility</small>
+                </div>
+                <button id="chatstart" class="primary">Message Alex</button>
             </div>
-
-            <div class="avatar" aria-hidden="true">
-                A
-            </div>
-
-            <h2>
-                Meet Alex.
-            </h2>
-
-            <span class="badge">
-                ${S.compatibility}% compatibility
-            </span>
-
-            <p>
-                Every great friendship starts with a hello.
-            </p>
-
-            <button id="chatstart" class="primary">
-                Say hello →
-            </button>
-
         </section>
     `);
 
@@ -454,9 +331,7 @@ function chat() {
 
             <aside class="sidebar">
 
-                <div class="eyebrow">
-                    Your messages
-                </div>
+                <h1>Messages</h1>
 
                 <div class="contact">
 
@@ -466,7 +341,7 @@ function chat() {
 
                     <div>
                         <strong>Alex</strong>
-                        <small>98% compatibility</small>
+                        <small>${S.compatibility}% compatibility</small>
                     </div>
 
                 </div>
@@ -486,7 +361,7 @@ function chat() {
 
                     <div>
                         <strong>Alex</strong>
-                        <small>● Online</small>
+                        <small>Online</small>
                     </div>
 
                 </div>
@@ -771,7 +646,7 @@ function chat() {
             draft.placeholder = 'Type a message…';
 
             hint.textContent =
-                'Press any keys, then Enter to send.';
+                'Press Enter to send.';
 
             let sent = false;
 
