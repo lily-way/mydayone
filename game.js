@@ -288,12 +288,10 @@ function showQuestion() {
     const isLastQuestion =
         question === S.questions.length - 1;
 
-
     screen(`
         <section class="card">
 
             <div class="row">
-
                 <span class="eyebrow">
                     Getting to know you
                 </span>
@@ -301,7 +299,6 @@ function showQuestion() {
                 <span class="hint">
                     ${question + 1} of ${S.questions.length}
                 </span>
-
             </div>
 
             <div
@@ -316,24 +313,13 @@ function showQuestion() {
 
             <h2 id="question"></h2>
 
-            <p id="qhint"></p>
-
             <textarea
                 id="answer"
                 aria-labelledby="question"
-                placeholder="Type your answer…"
+                placeholder="Type your answer..."
             ></textarea>
 
-            <div class="hint">
-                Press any keys to reveal Jamie's answer.
-            </div>
-
             <div class="actions">
-
-                <button class="quiet" id="fill">
-                    Reveal answer
-                </button>
-
                 <button class="primary" id="next" disabled>
                     ${
                         isLastQuestion
@@ -341,27 +327,18 @@ function showQuestion() {
                             : 'Continue →'
                     }
                 </button>
-
             </div>
 
         </section>
     `);
 
-
     document.querySelector('#question').textContent = q.q;
-
-    document.querySelector('#qhint').textContent =
-        q.hint || 'Take a moment to think about what feels true to you.';
-
 
     const input = document.querySelector('#answer');
     const next = document.querySelector('#next');
-    const fill = document.querySelector('#fill');
 
     let moving = false;
 
-
-    // Advance to the next question or matching screen.
     function go() {
         if (moving || next.disabled) {
             return;
@@ -380,8 +357,7 @@ function showQuestion() {
         }
     }
 
-
-    const typing = scriptedTyping(
+    scriptedTyping(
         input,
         q.a,
         ready => {
@@ -390,16 +366,10 @@ function showQuestion() {
         go
     );
 
-
     next.onclick = go;
-
-    fill.onclick = () => {
-        typing.fill();
-    };
 
     input.focus();
 }
-
 
 // ==================================================
 // Matching Screen
@@ -803,8 +773,6 @@ function chat() {
             hint.textContent =
                 'Press any keys, then Enter to send.';
 
-            reveal.hidden = false;
-
             let sent = false;
 
 
@@ -830,9 +798,6 @@ function chat() {
                 draft.placeholder = 'Waiting for Alex…';
 
                 send.disabled = true;
-                reveal.hidden = true;
-
-                hint.textContent = '';
 
                 resolve();
             }
