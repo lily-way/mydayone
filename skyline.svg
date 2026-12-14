@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 68" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="windows" width="12" height="14" patternUnits="userSpaceOnUse">
+      <path fill="#5865aa" d="M1 1h2v3H1zM6 1h2v3H6zM1 7h2v3H1zM6 7h2v3H6z"/>
+      <path fill="#ffcf98" d="M6 1h2v3H6zM1 7h2v3H1z"/>
+    </pattern>
+    <path id="star" d="M0 1h1V0h1v1h1v1H2v1H1V2H0z"/>
+    <path id="tower" d="M0 0h12v24H0z"/>
+  </defs>
+  <path fill="#414f9b" d="M0 0h336v68H0z"/>
+  <path fill="#5966ba" d="M0 35h80v-2h42v-3h60v-4h154v42H0z"/>
+  <path fill="#8084d4" d="M0 44h70v-2h88v-4h63v-3h115v33H0z"/>
+  <path fill="#b19adb" d="M0 50h85v-2h92v-3h67v-3h92v26H0z"/>
+  <g fill="#d1dcff">
+    <use href="#star" x="15" y="11"/><use href="#star" x="140" y="21"/>
+    <use href="#star" x="193" y="9"/><use href="#star" x="239" y="24"/>
+    <use href="#star" x="303" y="8"/>
+    <path d="M35 6h1v1h-1zM61 14h1v1h-1zM97 7h1v1h-1zM122 34h1v1h-1zM159 8h1v1h-1zM177 19h1v1h-1zM216 15h1v1h-1zM253 6h1v1h-1zM286 21h1v1h-1zM322 15h1v1h-1z"/>
+  </g>
+  <path fill="#fff1bf" d="M268 8h4v1h-2v2h-2v3h-1v5h2v2h2v1h3v1h4v-1h2v-1h1v3h-2v2h-3v1h-7v-1h-3v-2h-2v-3h-1v-7h1v-3h2V9h2z"/>
+  <path fill="#686cb7" d="M0 53h9v-4h13v5h14v-3h18v5h9v-3h21v-5h7v-2h4v2h6v6h19v-6h12v-7h10v10h16V40h12v6h5V34h15v15h16v-6h15V29h11v20h17V38h10v11h14v-8h17V29h12v14h21V32h13v36H0z"/>
+  <path fill="#303e80" d="M0 60h15v-5h20v5h14v-2h25v3h13v-5h22v-4h17v6h20V44h14v10h14v-4h15V33h7v-4h4V17h1v12h4v4h5v25h17V44h14v-9h16v20h16v-8h18v6h8V27h6v-5h6v5h6v22h9V39h10v29H0z"/>
+  <g fill="url(#windows)">
+    <use href="#tower" x="147" y="47"/><use href="#tower" x="194" y="35"/>
+    <use href="#tower" x="229" y="46"/><use href="#tower" x="243" y="37"/>
+    <use href="#tower" x="276" y="49"/><use href="#tower" x="302" y="29"/>
+  </g>
+  <path fill="#1e295d" d="M0 62h28v-3h5v-2h6v2h5v4h23v-2h12v3h18v-4h20v3h11v-6h6v-2h6v2h5v5h15v-4h8v-3h12v9h23v-3h11v-9h10v10h16v-4h17v-6h8v-3h3v3h6v9h12v-6h21v4h10V45h10v-2h9v25H0z"/>
+  <path fill="#ffe2a9" d="M32 62h2v2h-2zM38 62h2v2h-2zM133 60h3v2h-3zM171 58h2v3h-2zM261 56h2v2h-2zM269 56h2v2h-2zM322 50h3v3h-3z"/>
+</svg>

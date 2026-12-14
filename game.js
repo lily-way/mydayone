@@ -6,13 +6,24 @@
 
 const S = window.STORY;
 const app = document.querySelector('#app');
-const restart = document.querySelector('#restart');
+const help = document.querySelector('#help');
+const backMessage = document.querySelector('#back-message');
 
 let generation = 0;
 let question = 0;
 let disposeTyping = () => {};
 
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+let playback;
+let speed = 1;
+let currentTest = welcome;
+const debug = new URLSearchParams(location.search).get('debug') === '1';
+
+function stopPlayback() {
+    disposeTyping();
+    disposeTyping = () => {};
+    playback?.stop();
+    playback = null;
+}
 
 
 // ==================================================
@@ -47,10 +58,16 @@ function button(label, fn, cls = 'primary') {
 function screen(html) {
     generation++;
 
-    disposeTyping();
+    stopPlayback();
+    playback = new Playback(app, speed);
+    if (debug) document.querySelector('#pause').textContent = 'Pause';
 
+    document.querySelector('header').inert = false;
     app.innerHTML = html;
-    restart.hidden = false;
+    help.hidden = false;
+    help.open = false;
+    backMessage.disabled = true;
+    backMessage.onclick = null;
 
     return generation;
 }
@@ -61,6 +78,7 @@ function screen(html) {
 // ==================================================
 
 function welcome() {
+    currentTest = welcome;
     screen(`
         <section class="panel welcome">
             <h1 class="panel-title">Welcome to mydayone</h1>
@@ -72,11 +90,10 @@ function welcome() {
         </section>
     `);
 
-    restart.hidden = true;
+    help.hidden = true;
 
     document.querySelector('#start').onclick = () => {
-        question = 0;
-        showQuestion();
+        questionnaire();
     };
 }
 
@@ -85,16 +102,43 @@ function welcome() {
 // Scripted Typing Engine
 // ==================================================
 
-// Each physical character keypress reveals exactly one
-// character of the predetermined text.
-//
-// The player's actual keystrokes are not stored or used.
+// Only the script decides whether the next key inserts or erases.
+function typingPlan(text) {
+    const actions = [];
+    const insert = value => {
+        for (const char of value) actions.push({ char, erase: false });
+    };
+    let cursor = 0;
+    for (const match of text.matchAll(/\{retype:([^{}]*\|[^{}]*)\}/g)) {
+        const [tag, body] = match;
+        const [original, ...revisions] = body.split('|');
+        insert(text.slice(cursor, match.index));
+        insert(original);
+        let current = Array.from(original);
+        for (const revision of revisions) {
+            const next = Array.from(revision);
+            // Two-part tags erase exactly the marked text. In a chain, keep
+            // the prefix shared by each pair of drafts (abotu → about → this).
+            let keep = 0;
+            if (revisions.length > 1) {
+                while (keep < current.length && current[keep] === next[keep]) keep++;
+            }
+            for (let i = current.length - 1; i >= keep; i--) {
+                actions.push({ char: current[i], erase: true });
+            }
+            insert(next.slice(keep));
+            current = next;
+        }
+        cursor = match.index + tag.length;
+    }
+    insert(text.slice(cursor));
+    return actions;
+}
 
-function scriptedTyping(input, text, onReady, onSubmit) {
+function scriptedTyping(input, actions, onReady, onSubmit) {
     let pos = 0;
     let done = false;
-
-    const chars = Array.from(text);
+    const visible = [];
 
     input.value = '';
     input.readOnly = false;
@@ -105,7 +149,7 @@ function scriptedTyping(input, text, onReady, onSubmit) {
 
     // Update the displayed text and cursor position.
     function paint() {
-        input.value = chars.slice(0, pos).join('');
+        input.value = visible.join('');
 
         input.setSelectionRange(
             input.value.length,
@@ -114,7 +158,7 @@ function scriptedTyping(input, text, onReady, onSubmit) {
 
         input.scrollTop = input.scrollHeight;
 
-        onReady(pos === chars.length);
+        onReady(pos === actions.length, pos, input.value);
     }
 
 
@@ -126,6 +170,10 @@ function scriptedTyping(input, text, onReady, onSubmit) {
             return;
         }
 
+        // Block native deletion even for modified Backspace shortcuts.
+        const backspace = event.key === 'Backspace';
+        if (backspace) event.preventDefault();
+
         // Ignore keyboard shortcuts.
         if (event.ctrlKey || event.metaKey || event.altKey) {
             return;
@@ -135,14 +183,14 @@ function scriptedTyping(input, text, onReady, onSubmit) {
         event.preventDefault();
 
         // Prevent holding down a key from advancing text.
-        if (event.repeat) {
+        if (event.repeat || input.readOnly || playback?.paused) {
             return;
         }
 
         // Submit only when the message is complete.
         if (event.key === 'Enter') {
 
-            if (pos === chars.length && !done) {
+            if (pos === actions.length && !done) {
                 done = true;
                 onSubmit();
             }
@@ -150,16 +198,12 @@ function scriptedTyping(input, text, onReady, onSubmit) {
             return;
         }
 
-        // Remove one character.
-        if (event.key === 'Backspace') {
-            pos = Math.max(0, pos - 1);
-        }
+        if (pos === actions.length) return;
+        if (!backspace && Array.from(event.key).length !== 1) return;
 
-        // Reveal exactly one character.
-        else if (event.key.length === 1) {
-            pos = Math.min(chars.length, pos + 1);
-        }
-
+        const action = actions[pos++];
+        if (action.erase) visible.pop();
+        else visible.push(action.char);
         paint();
     }
 
@@ -189,22 +233,19 @@ function scriptedTyping(input, text, onReady, onSubmit) {
 
     paint();
 
-    return {
-
-        // Immediately reveal the entire message.
-        fill() {
-            pos = chars.length;
-            paint();
-        },
-
-        cleanup
-    };
+    return cleanup;
 }
 
 
 // ==================================================
 // Questionnaire
 // ==================================================
+
+function questionnaire() {
+    currentTest = questionnaire;
+    question = 0;
+    showQuestion();
+}
 
 function showQuestion() {
     const q = S.questions[question];
@@ -245,7 +286,7 @@ function showQuestion() {
     let moving = false;
 
     function go() {
-        if (moving || next.disabled) {
+        if (moving || next.disabled || playback.paused) {
             return;
         }
 
@@ -264,7 +305,7 @@ function showQuestion() {
 
     scriptedTyping(
         input,
-        q.a,
+        typingPlan(q.a),
         ready => {
             next.disabled = !ready;
         },
@@ -292,7 +333,7 @@ async function match() {
     `);
 
 
-    await sleep(1100);
+    await playback.wait(S.timing.match);
 
     // Stop if the player has left this screen.
     if (token !== generation) {
@@ -324,8 +365,14 @@ async function match() {
 // ==================================================
 
 function chat() {
-    const token = screen(`
-        <section class="chat">
+    openScene('scene');
+}
+
+function openScene(name, start = 0, history = [], origin = start, debugBranch = null, replay = null) {
+    currentTest = () => openScene(name, origin);
+    const startsWithChapter = S.scenes[name]?.[start]?.type === 'chapter';
+    screen(`
+        <section class="chat" ${startsWithChapter ? 'hidden' : ''}>
 
             <!-- Conversation Sidebar -->
 
@@ -374,17 +421,12 @@ function chat() {
                     id="log"
                     role="log"
                     aria-live="polite"
-                ></div>
-
-
-                <!-- Typing Indicator -->
-
-                <div
-                    class="typing"
-                    id="typing"
-                    aria-live="polite"
-                ></div>
-
+                >
+                    <div id="typing" class="typing bubble" role="status"
+                         aria-label="Alex is typing" hidden>
+                        <i></i><i></i><i></i>
+                    </div>
+                </div>
 
                 <!-- Message Composer -->
 
@@ -397,12 +439,10 @@ function chat() {
 
                     <div class="compose-row">
 
-                        <textarea
-                            id="draft"
-                            aria-label="Your message"
-                            placeholder="Waiting for Alex…"
-                            disabled
-                        ></textarea>
+                        <div class="draft-field">
+                            <textarea id="draft" aria-label="Your message" disabled></textarea>
+                            <div id="preview" aria-hidden="true" hidden></div>
+                        </div>
 
                         <button
                             id="send"
@@ -421,14 +461,6 @@ function chat() {
                             id="chatHint"
                         ></small>
 
-                        <button
-                            class="quiet"
-                            id="reveal"
-                            hidden
-                        >
-                            Reveal text
-                        </button>
-
                     </div>
 
                 </div>
@@ -436,401 +468,177 @@ function chat() {
             </div>
 
         </section>
+
+        <section id="chapter" aria-labelledby="chapter-title" hidden>
+            <div class="chapter-banner">
+                <strong>${S.protagonist} &amp; ${S.friend}</strong>
+            </div>
+            <ol id="chapter-history" aria-label="Chapters"></ol>
+            <button class="primary" id="chapter-continue">Continue</button>
+        </section>
     `);
 
-
-    // ----------------------------------------------
-    // Chat Elements
-    // ----------------------------------------------
-
-    const log = document.querySelector('#log');
-    const status = document.querySelector('#typing');
-    const draft = document.querySelector('#draft');
-    const send = document.querySelector('#send');
-    const choices = document.querySelector('#choices');
-    const reveal = document.querySelector('#reveal');
-    const hint = document.querySelector('#chatHint');
-
-
-    // Check whether this chat session is still active.
-    const alive = () => generation === token;
-
-
-    // Scroll to the most recent message.
-    function scroll() {
-        log.scrollTop = log.scrollHeight;
-    }
-
-
-    // Append an element to the conversation history.
-    function line(text, cls) {
-        const node = el('div', cls, text);
-
-        log.append(node);
-
-        scroll();
-
-        return node;
-    }
-
-
-    // ==============================================
-    // Incoming Messages and Text Effects
-    // ==============================================
-
-    async function renderMessage(text) {
-        const bubble = line('', 'bubble');
-
-        // Recognized inline effect tags:
-        //
-        // {rewrite:old|new}
-        // {scramble:text}
-        // {glitch:text}
-
-        const re = /\{(rewrite|scramble|glitch):([^{}]+)\}/g;
-
-        let last = 0;
-        let match;
-
-        const effects = [];
-
-
-        // Separate ordinary text from affected text.
-        while ((match = re.exec(text))) {
-
-            bubble.append(
-                document.createTextNode(
-                    text.slice(last, match.index)
-                )
-            );
-
-            const span = el(
-                'span',
-                '',
-                match[2].split('|')[0]
-            );
-
-            bubble.append(span);
-
-            effects.push({
-                span,
-                kind: match[1],
-                value: match[2]
-            });
-
-            last = re.lastIndex;
+    const dialogue = new Dialogue(playback);
+    dialogue.debugBranch = debugBranch;
+    if (name === 'scene') {
+        // Reuse completed bubbles, with fresh timers and composer for the replay.
+        const panel = document.querySelector('#chapter');
+        let previous = origin - 1;
+        for (const { index, node, replies } of [...history, { index: start }]) {
+            for (const step of S.scenes[name].slice(previous + 1, index)) {
+                if (step.type !== 'chapter') continue;
+                dialogue.addChapter(panel, step, panel.querySelector('#chapter-continue'));
+                dialogue.resumeDay(step);
+            }
+            if (node) {
+                dialogue.typing.before(...replies, node);
+                const id = S.scenes[name][index].id;
+                if (id) dialogue.messages.set(id, node);
+            }
+            previous = index;
         }
+        dialogue.scroll();
+        backMessage.disabled = !history.length;
+        dialogue.onMessage = (index, node, replies = []) => {
+            // Restore edits and replay unsent-draft replies with their player turn.
+            const edit = S.scenes[name][index].triggers?.find(t =>
+                t.on === 'send' && t.action?.type === 'edit');
+            const target = edit && dialogue.target(edit.action.target);
+            const original = target && target.cloneNode(true);
+            history.push({ index, node, replies, target, original });
+            backMessage.disabled = false;
+        };
+        backMessage.onclick = () => {
+            const last = history.pop();
+            if (last.original) last.target.replaceChildren(...last.original.childNodes);
+            openScene(name, last.index, history, origin);
+        };
 
-
-        // Append any remaining ordinary text.
-        bubble.append(
-            document.createTextNode(text.slice(last))
-        );
-
-        scroll();
-
-
-        // Execute the effects in order.
-        for (const { span, kind, value } of effects) {
-
-            await sleep(850);
-
-            if (!alive()) {
-                return;
-            }
-
-
-            // --------------------------------------
-            // Rewrite Effect
-            // --------------------------------------
-
-            if (kind === 'rewrite') {
-                const [old, final = ''] = value.split('|');
-
-
-                // Delete the original phrase.
-                for (let i = old.length; i >= 0; i--) {
-                    span.textContent = old.slice(0, i);
-
-                    await sleep(35);
-
-                    if (!alive()) {
-                        return;
-                    }
-                }
-
-
-                // Type the replacement phrase.
-                for (let i = 1; i <= final.length; i++) {
-                    span.textContent = final.slice(0, i);
-
-                    await sleep(45);
-
-                    if (!alive()) {
-                        return;
-                    }
-                }
-            }
-
-
-            // --------------------------------------
-            // Glitch Effect
-            // --------------------------------------
-
-            else if (kind === 'glitch') {
-                span.className = 'glitch';
-
-                await sleep(350);
-
-                if (!alive()) {
-                    return;
-                }
-
-                span.className = '';
-            }
-
-
-            // --------------------------------------
-            // Scramble Effect
-            // --------------------------------------
-
-            else {
-                const symbols = '#%?012';
-
-                for (let i = 0; i < 8; i++) {
-
-                    span.textContent = Array.from(
-                        value,
-                        char => {
-                            if (char === ' ') {
-                                return char;
-                            }
-
-                            return symbols[
-                                Math.floor(
-                                    Math.random() * symbols.length
-                                )
-                            ];
-                        }
-                    ).join('');
-
-
-                    await sleep(65);
-
-                    if (!alive()) {
-                        return;
-                    }
-                }
-
-                // Restore the original text.
-                span.textContent = value;
-            }
-        }
-    }
-
-
-    // ==============================================
-    // Outgoing Player Messages
-    // ==============================================
-
-    function player(text) {
-        return new Promise(resolve => {
-
-            if (!alive()) {
-                return resolve();
-            }
-
-
-            // Enable the message composer.
-            draft.disabled = false;
-            draft.placeholder = 'Type a message…';
-
-            hint.textContent =
-                'Press Enter to send.';
-
-            let sent = false;
-
-
-            // Submit the completed message.
-            function submit() {
-
-                if (sent || send.disabled || !alive()) {
-                    return;
-                }
-
-                sent = true;
-
-                typing.cleanup();
-
-
-                // Add the player's message to the chat.
-                line(text, 'bubble me');
-
-
-                // Reset the composer while waiting.
-                draft.value = '';
-                draft.disabled = true;
-                draft.placeholder = 'Waiting for Alex…';
-
-                send.disabled = true;
-
-                resolve();
-            }
-
-
-            // Start scripted typing.
-            const typing = scriptedTyping(
-                draft,
-                text,
-                ready => {
-                    send.disabled = !ready;
-                },
-                submit
-            );
-
-
-            send.onclick = submit;
-
-            reveal.onclick = () => {
-                typing.fill();
+        // The choice stays a checkpoint. Ending indices belong to a different scene.
+        dialogue.enterEnding = (decision, option, messages = []) => {
+            dialogue.returnToChoice = () => openScene(name, decision, history.slice(), origin);
+            dialogue.onMessage = (index, node, replies = []) => {
+                messages.push({ index, node, replies });
             };
-
-            draft.focus();
-        });
-    }
-
-
-    // ==============================================
-    // Story Engine
-    // ==============================================
-
-    async function run(name) {
-
-        for (const step of S.scenes[name]) {
-
-            if (!alive()) {
-                return;
-            }
-
-
-            // --------------------------------------
-            // Date Separator / Time Skip
-            // --------------------------------------
-
-            if (step.type === 'date') {
-
-                line(step.text, 'date');
-
-                await sleep(300);
-            }
-
-
-            // --------------------------------------
-            // Incoming Friend Message
-            // --------------------------------------
-
-            else if (step.type === 'friend') {
-
-                status.textContent = 'Alex is typing…';
-
-                await sleep(step.delay || 700);
-
-                if (!alive()) {
-                    return;
-                }
-
-                status.textContent = '';
-
-                await renderMessage(step.text);
-            }
-
-
-            // --------------------------------------
-            // Outgoing Player Message
-            // --------------------------------------
-
-            else if (step.type === 'player') {
-
-                await player(step.text);
-            }
-
-
-            // --------------------------------------
-            // Dialogue Choice
-            // --------------------------------------
-
-            else if (step.type === 'choice') {
-
-                const option = await new Promise(resolve => {
-
-                    hint.textContent =
-                        'Choose how to respond.';
-
-
-                    for (const o of step.options) {
-
-                        const choiceButton = button(
-                            o.label,
-                            () => {
-                                choices.replaceChildren();
-                                resolve(o);
-                            },
-                            ''
-                        );
-
-                        choices.append(choiceButton);
-                    }
-                });
-
-
-                if (!alive()) {
-                    return;
-                }
-
-
-                // Type the selected response.
-                await player(option.text);
-
-
-                // Jump to the selected story branch.
-                return run(option.next);
-            }
-
-
-            // --------------------------------------
-            // Ending
-            // --------------------------------------
-
-            else if (step.type === 'end') {
-
-                line(step.text, 'date');
-
-                hint.textContent =
-                    'End of the mechanics demo. Restart to try another choice.';
-            }
+            backMessage.disabled = false;
+            backMessage.onclick = () => {
+                const last = messages.pop();
+                if (!last) return dialogue.returnToChoice();
+                openScene(name, decision, history, origin, null, { option, messages, index: last.index });
+            };
+        };
+        if (replay) {
+            dialogue.enterEnding(start, replay.option, replay.messages);
+            dialogue.line(replay.option, 'bubble me');
+            for (const { node, replies } of replay.messages) dialogue.typing.before(...replies, node);
+            dialogue.scroll();
+            return dialogue.run(replay.option.next, replay.index);
         }
     }
-
-
-    // Begin the introductory conversation.
-    run('intro');
+    dialogue.run(name, start);
 }
 
-
-// ==================================================
-// Navigation
-// ==================================================
-
-restart.onclick = welcome;
-
+document.querySelector('#restart').onclick = welcome;
+document.addEventListener('click', event => {
+    if (!help.contains(event.target)) help.open = false;
+});
+document.addEventListener('keydown', event => {
+    if (help.open && event.key === 'Escape') {
+        help.open = false;
+        help.querySelector('summary').focus();
+    }
+});
 document.querySelector('#home').onclick = event => {
     event.preventDefault();
     welcome();
 };
 
+window.addEventListener('pagehide', stopPlayback);
+window.addEventListener('pageshow', event => {
+    if (event.persisted) currentTest();
+});
 
-// ==================================================
-// Initialize Game
-// ==================================================
+if (debug) {
+    const bar = el('nav', 'debug');
+    bar.setAttribute('aria-label', 'Developer tests');
+    const demo = () => openScene('effects');
+    const pause = button('Pause', () => {
+        playback.configure(speed, !playback.paused);
+        pause.textContent = playback.paused ? 'Resume' : 'Pause';
+        if (!playback.paused) app.querySelector('textarea:enabled')?.focus();
+    }, 'quiet');
+    pause.id = 'pause';
+    const rates = el('select');
+    rates.setAttribute('aria-label', 'Playback speed');
+    for (const value of [0.5, 1, 2]) {
+        rates.add(new Option(value + '×', value, false, value === speed));
+    }
+    rates.onchange = () => {
+        speed = Number(rates.value);
+        playback.configure(speed, playback.paused);
+        if (!playback.paused) app.querySelector('textarea:enabled')?.focus();
+    };
+    const chapters = el('select');
+    chapters.setAttribute('aria-label', 'Jump to chapter without earlier history');
+    chapters.add(new Option('Jump to chapter (empty history)', ''));
+    for (const [name, steps] of Object.entries(S.scenes)) {
+        steps.forEach((step, index) => {
+            if (step.type !== 'chapter') return;
+            const option = new Option(`${name} · Chapter ${step.number} · Day ${step.day}`);
+            option.dataset.scene = name;
+            // A closing card previews the chapter that starts after Continue.
+            const transition = steps.findIndex(s => s.nextChapter?.number === step.number);
+            const fallback = step.nextChapter && step.number === 1 ? 0 : index;
+            option.dataset.start = transition < 0 ? fallback : transition;
+            chapters.add(option);
+            if (step.nextChapter && !steps.some(s => s.type === 'chapter' && s.number === step.nextChapter.number)) {
+                const last = option.cloneNode();
+                last.text = `${name} · Chapter ${step.nextChapter.number} · Day ${step.nextChapter.day}`;
+                last.dataset.start = index;
+                chapters.add(last);
+            }
+        });
+    }
+    const decision = S.scenes.scene.findIndex(step => step.final);
+    if (decision >= 0) {
+        for (const [label, branch] of [['Final choice', ''], ['Acceptance', 'acceptance'], ['Confrontation', 'confrontation']]) {
+            const option = new Option(label);
+            option.dataset.branch = branch;
+            chapters.add(option);
+        }
+    }
+    function testEnding(branch) {
+        const history = S.scenes.scene.slice(decision - 3, decision).map((step, offset) => ({
+            index: decision - 3 + offset, node: el('div', 'bubble', step.text), replies: []
+        }));
+        openScene('scene', decision, history, decision - 3, branch);
+        currentTest = () => testEnding(branch);
+    }
+    chapters.onchange = () => {
+        const { scene, start, branch } = chapters.selectedOptions[0].dataset;
+        if (branch !== undefined) testEnding(branch);
+        if (scene) openScene(scene, Number(start));
+        chapters.selectedIndex = 0;
+    };
+    chapters.hidden = chapters.length === 1;
+
+    const skip = el('input');
+    skip.type = 'checkbox';
+    skip.id = 'skip-fades';
+    const label = el('label');
+    label.append(skip, ' Skip fades');
+    bar.append(
+        button('Questionnaire', questionnaire, 'quiet'),
+        button('Alex test', chat, 'quiet'),
+        button('Effects demo', demo, 'quiet'),
+        button('Restart test', () => currentTest(), 'quiet'),
+        button('Replay effects', demo, 'quiet'),
+        pause, rates, chapters, label
+    );
+    app.before(bar);
+    new ResizeObserver(() => {
+        document.body.style.setProperty('--debug-height', bar.offsetHeight + 'px');
+    }).observe(bar);
+}
 
 welcome();

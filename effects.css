@@ -1,0 +1,50 @@
+.fx-glitch, .fx-shake {
+    position: relative;
+    animation: displace var(--period) steps(2) infinite;
+}
+
+.fx-glitch {
+    text-shadow: calc(var(--strength) * 1px) 0 #d05281,
+        calc(var(--strength) * -1px) 0 #249bab;
+}
+
+.fx-shake {
+    animation-direction: alternate;
+    animation-timing-function: linear;
+}
+
+.fx-flicker {
+    animation: flicker var(--period) ease-in-out infinite;
+}
+
+.fx-blur {
+    filter: blur(calc(var(--strength) * 3px));
+}
+
+.fx-fade {
+    animation: vanish var(--duration) linear forwards;
+}
+
+.fx-strike {
+    text-decoration: line-through;
+}
+
+@keyframes displace {
+    0%, 100% { left: 0; top: 0; }
+    30% { left: calc(-2px * var(--strength)); top: calc(1px * var(--strength)); }
+    70% { left: calc(2px * var(--strength)); top: calc(-1px * var(--strength)); }
+}
+
+@keyframes flicker {
+    50% { opacity: .2; }
+}
+
+@keyframes vanish {
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fx-glitch, .fx-shake, .fx-flicker, .fx-fade {
+        animation: none;
+    }
+}

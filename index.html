@@ -15,11 +15,12 @@
     <script>
         const version = Date.now();
 
-        const stylesheet = document.createElement('link');
-        stylesheet.rel = 'stylesheet';
-        stylesheet.href = `style.css?v=${version}`;
-
-        document.head.appendChild(stylesheet);
+        for (const file of ['style.css', 'effects.css']) {
+            const stylesheet = document.createElement('link');
+            stylesheet.rel = 'stylesheet';
+            stylesheet.href = `${file}?v=${version}`;
+            document.head.appendChild(stylesheet);
+        }
     </script>
 </head>
 
@@ -31,20 +32,18 @@
             mydayone
         </a>
 
-        <button id="restart" class="quiet" hidden>
-            Restart
-        </button>
+        <details id="help" hidden>
+            <summary>Help</summary>
+            <div class="help-panel">
+                <button id="back-message" disabled>Go back one message</button>
+                <button id="restart">Restart</button>
+            </div>
+        </details>
     </header>
 
 
     <!-- Main Game Container -->
     <main id="app"></main>
-
-
-    <!-- Footer -->
-    <footer>
-        mydayone <span>·</span> A fictional interactive story
-    </footer>
 
 
     <!-- JavaScript Disabled Warning -->
@@ -76,6 +75,9 @@
                 await loadScript('story.js');
 
                 // Load the game engine after story content is ready.
+                await loadScript('playback.js');
+                await loadScript('effects.js');
+                await loadScript('dialogue.js');
                 await loadScript('game.js');
 
             } catch (error) {
