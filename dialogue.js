@@ -482,7 +482,7 @@ class Dialogue {
             if (position === previous) return;
             const ticket = ++revision;
             if (!plan[position - 1].erase) {
-                preview.append(plan[position - 1].char);
+                preview.append(plan.slice(previous, position).map(action => action.char).join(''));
             } else {
                 preview.textContent = draft.value;
                 preview.hidden = true;

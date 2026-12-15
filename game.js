@@ -7,6 +7,7 @@
 const S = window.STORY;
 const app = document.querySelector('#app');
 const help = document.querySelector('#help');
+const typingSpeed = document.querySelector('#typing-speed');
 const backMessage = document.querySelector('#back-message');
 
 let generation = 0;
@@ -201,9 +202,21 @@ function scriptedTyping(input, actions, onReady, onSubmit) {
         if (pos === actions.length) return;
         if (!backspace && Array.from(event.key).length !== 1) return;
 
-        const action = actions[pos++];
-        if (action.erase) visible.pop();
-        else visible.push(action.char);
+        // Stop at corrections so scripted pauses and revisions stay visible.
+        const erase = actions[pos].erase;
+        const speed = typingSpeed.value;
+        const limit = speed === 'word' ? actions.length : pos + Number(speed);
+        let sawWord = false;
+        while (pos < limit && pos < actions.length && actions[pos].erase === erase) {
+            const char = actions[pos].char;
+            if (speed === 'word' && /\S/.test(char)) {
+                if (sawWord && /\s/.test(actions[pos - 1].char)) break;
+                sawWord = true;
+            }
+            if (erase) visible.pop();
+            else visible.push(char);
+            pos++;
+        }
         paint();
     }
 

@@ -85,6 +85,22 @@ footer span {
     box-shadow: 0 6px 20px #242b3b1a;
 }
 
+.help-panel label {
+    display: block;
+    margin: 6px 8px;
+    font-size: 14px;
+}
+
+#typing-speed {
+    margin: 0 8px 6px;
+    padding: 6px;
+    font: inherit;
+    color: inherit;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+
 .help-panel button {
     display: block;
     width: 100%;
